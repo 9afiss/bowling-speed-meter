@@ -197,9 +197,32 @@ $("mode-manual").addEventListener("click", function () { setMode("manual"); });
 // ---------- 7. Loading a video ----------
 
 videoInput.addEventListener("change", function () {
-  const file = videoInput.files[0];
-  if (!file) return;
+  if (videoInput.files[0]) loadVideoFile(videoInput.files[0]);
+});
 
+// You can also drag a video file onto the upload area
+const dropzone = $("dropzone");
+["dragenter", "dragover"].forEach(function (type) {
+  dropzone.addEventListener(type, function (event) {
+    event.preventDefault();
+    dropzone.classList.add("is-dragging");
+  });
+});
+["dragleave", "drop"].forEach(function (type) {
+  dropzone.addEventListener(type, function () { dropzone.classList.remove("is-dragging"); });
+});
+dropzone.addEventListener("drop", function (event) {
+  event.preventDefault();
+  const file = event.dataTransfer.files[0];
+  if (!file) return;
+  if (file.type && !file.type.startsWith("video/")) {
+    $("video-error").textContent = "That file isn't a video. Choose an MP4 or MOV video.";
+    return;
+  }
+  loadVideoFile(file);
+});
+
+function loadVideoFile(file) {
   if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
   state.videoUrl = URL.createObjectURL(file);   // the video stays on this device
   state.release = null;
@@ -208,16 +231,18 @@ videoInput.addEventListener("change", function () {
   state.lastFrameTime = null;
   updateMarks();
 
+  $("upload-step").classList.add("has-file");
   $("file-name").textContent = file.name;
   $("video-error").textContent = "";
   $("result").hidden = true;
+  $("result-empty").hidden = false;
   fpsSelect.options[0].textContent = "Detecting...";
   fpsSelect.value = "auto";
   $("fps-status").textContent = "Working out the frame rate...";
 
   video.src = state.videoUrl;
   video.load();
-});
+}
 
 video.addEventListener("loadedmetadata", function () {
   $("settings-step").hidden = false;
@@ -557,6 +582,7 @@ function warningsFor(result) {
 function showResult(result, animate) {
   const resultBox = $("result");
   resultBox.hidden = false;
+  $("result-empty").hidden = true;
   $("result-unit").textContent = unitLabel();
   $("result-range").textContent = "Likely between " + formatSpeed(result.releaseKmh - result.plusMinusKmh) +
     " and " + formatSpeed(result.releaseKmh + result.plusMinusKmh) + " " + unitLabel();
@@ -591,7 +617,10 @@ function showResult(result, animate) {
       display.textContent = (target * eased).toFixed(1);
       if (progress < 1) requestAnimationFrame(tick);
     });
-    resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Bring the result into view only if it's off screen (on phones it sits below the form)
+    const board = resultBox.closest(".readout");
+    const top = board.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.4) board.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
@@ -645,7 +674,7 @@ function renderHistory() {
   const overAverage = lastOver.reduce(function (sum, item) { return sum + item.releaseKmh; }, 0) / lastOver.length;
   const boxes = [
     ["Fastest ball", formatSpeed(fastest) + " " + unitLabel()],
-    [lastOver.length === 6 ? "Average of last over" : "Average of last " + lastOver.length, formatSpeed(overAverage) + " " + unitLabel()],
+    [lastOver.length === 6 ? "Average of last over" : lastOver.length === 1 ? "Average so far" : "Average of last " + lastOver.length, formatSpeed(overAverage) + " " + unitLabel()],
     ["Deliveries saved", String(savedDeliveries.length)]
   ];
   boxes.forEach(function (box) {
