@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Basic page setup -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bowling Speed Meter | Measure your bowling speed from a video</title>
+  <meta name="description" content="Upload a cricket bowling video, mark the release and arrival frames, and get your bowling speed in km/h and mph. Built by Nafis Abdullah Chowdhury.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23A3262A'/><path d='M20 18 Q50 50 20 82 M80 18 Q50 50 80 82' stroke='white' stroke-width='4' fill='none' stroke-dasharray='6 5'/></svg>">
+
+  <!-- Fonts from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top">Bowling Speed Meter</a>
+      <a class="header-link" href="https://9afiss.github.io/portfolio-lab2/">By Nafis A. Chowdhury</a>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- Intro -->
+    <section class="hero">
+      <div class="hero-inner">
+        <h1>How fast do you bowl?</h1>
+        <p class="hero-text">Upload a video of your delivery, mark the moment the ball leaves your hand and the moment it reaches the stumps, and get your speed in km/h and mph.</p>
+        <ul class="hero-facts">
+          <li>Works with normal and slow-motion videos</li>
+          <li>Your video never leaves your device</li>
+          <li>Shows how accurate each result is</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="tool">
+
+      <!-- Choose how to measure -->
+      <div class="mode-switch" role="group" aria-label="How do you want to measure?">
+        <button class="mode-button" type="button" id="mode-video" aria-pressed="true">Measure from a video</button>
+        <button class="mode-button" type="button" id="mode-manual" aria-pressed="false">I already know the frame count</button>
+      </div>
+
+      <!-- ===================== VIDEO MODE ===================== -->
+      <div id="video-mode">
+
+        <section class="step" aria-labelledby="upload-title">
+          <h2 id="upload-title">Upload your video</h2>
+          <label class="upload-button" for="video-input">Choose or record a video</label>
+          <input class="visually-hidden" type="file" id="video-input" accept="video/*">
+          <p class="file-name" id="file-name">No video chosen yet.</p>
+          <p class="hint">Film from side-on or from behind the bowler, with the phone held still and both sets of stumps in view. Slow motion gives the most accurate result.</p>
+          <p class="error" id="video-error" role="alert"></p>
+        </section>
+
+        <section class="step" id="settings-step" aria-labelledby="settings-title" hidden>
+          <h2 id="settings-title">Check the video settings</h2>
+          <div class="field-row">
+            <div class="field">
+              <label for="fps-select">Video frame rate</label>
+              <select id="fps-select">
+                <option value="auto">Detecting...</option>
+                <option value="24">24 fps</option>
+                <option value="25">25 fps</option>
+                <option value="29.97">29.97 fps</option>
+                <option value="30">30 fps</option>
+                <option value="50">50 fps</option>
+                <option value="59.94">59.94 fps</option>
+                <option value="60">60 fps</option>
+                <option value="120">120 fps</option>
+                <option value="240">240 fps</option>
+              </select>
+              <p class="hint" id="fps-status">The site works this out from the video.</p>
+            </div>
+            <div class="field">
+              <label for="slowmo-select">Was it filmed in slow motion?</label>
+              <select id="slowmo-select">
+                <option value="1">No, normal speed</option>
+                <option value="120">Yes, slow motion at 120 fps</option>
+                <option value="240">Yes, slow motion at 240 fps</option>
+                <option value="480">Yes, slow motion at 480 fps</option>
+                <option value="960">Yes, slow motion at 960 fps</option>
+              </select>
+              <p class="hint">Check your phone's camera settings if you're not sure.</p>
+            </div>
+          </div>
+          <p class="frame-info" id="frame-info"></p>
+        </section>
+
+        <section class="step" id="mark-step" aria-labelledby="mark-title" hidden>
+          <h2 id="mark-title">Mark the two moments</h2>
+          <p class="hint">Step through the video one frame at a time. Set <strong>release</strong> on the first frame where the ball has left the bowler's hand, and <strong>arrival</strong> on the first frame where the ball reaches the batter's stumps.</p>
+
+          <!-- Tap the video while zoomed in to choose where to zoom -->
+          <div class="viewer" id="viewer">
+            <video id="video" playsinline muted preload="auto"></video>
+          </div>
+
+          <div class="viewer-tools">
+            <label for="zoom-select">Zoom</label>
+            <select id="zoom-select">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="3">3x</option>
+              <option value="4">4x</option>
+            </select>
+            <span class="hint-inline">When zoomed, tap the video to move the zoom to that spot.</span>
+          </div>
+
+          <!-- Timeline with markers for release and arrival -->
+          <div class="timeline">
+            <input type="range" id="scrubber" min="0" max="100" step="any" value="0" aria-label="Video position">
+            <span class="timeline-mark mark-release" id="tick-release" hidden></span>
+            <span class="timeline-mark mark-arrival" id="tick-arrival" hidden></span>
+          </div>
+
+          <div class="frame-controls">
+            <button type="button" class="control" data-step="-10" aria-label="Back 10 frames">-10</button>
+            <button type="button" class="control" data-step="-1" aria-label="Back 1 frame">-1</button>
+            <button type="button" class="control control-play" id="play-button">Play</button>
+            <button type="button" class="control" data-step="1" aria-label="Forward 1 frame">+1</button>
+            <button type="button" class="control" data-step="10" aria-label="Forward 10 frames">+10</button>
+          </div>
+
+          <div class="playback-row">
+            <p class="frame-readout" id="frame-readout">Frame 0 of 0</p>
+            <label for="rate-select">Play speed</label>
+            <select id="rate-select">
+              <option value="1">Normal</option>
+              <option value="0.5">Half</option>
+              <option value="0.25" selected>Quarter</option>
+              <option value="0.1">Very slow</option>
+            </select>
+          </div>
+
+          <div class="marks">
+            <div class="mark-box mark-box-release">
+              <p class="mark-title">Release</p>
+              <p class="mark-value" id="release-value">Not set</p>
+              <button type="button" class="button button-dark" id="mark-release">Set release here</button>
+              <button type="button" class="link-button" id="goto-release" disabled>Go to release</button>
+            </div>
+            <div class="mark-box mark-box-arrival">
+              <p class="mark-title">Arrival</p>
+              <p class="mark-value" id="arrival-value">Not set</p>
+              <button type="button" class="button button-dark" id="mark-arrival">Set arrival here</button>
+              <button type="button" class="link-button" id="goto-arrival" disabled>Go to arrival</button>
+            </div>
+          </div>
+
+          <p class="hint keyboard-hint">On a computer: left and right arrow keys move 1 frame, add Shift to move 10, Space plays and pauses, R sets release and A sets arrival.</p>
+        </section>
+      </div>
+
+      <!-- ===================== MANUAL MODE ===================== -->
+      <div id="manual-mode" hidden>
+        <section class="step" aria-labelledby="manual-title">
+          <h2 id="manual-title">Enter your frame count</h2>
+          <p class="hint">Use this if you counted frames in another app, or to try the calculator with an example.</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="manual-frames">Frames from release to arrival</label>
+              <input type="number" id="manual-frames" min="1" step="1" inputmode="numeric" placeholder="for example 15">
+            </div>
+            <div class="field">
+              <label for="manual-fps">Video frame rate (fps)</label>
+              <input type="number" id="manual-fps" min="1" step="any" inputmode="decimal" value="30">
+            </div>
+            <div class="field">
+              <label for="manual-slowmo">Was it filmed in slow motion?</label>
+              <select id="manual-slowmo">
+                <option value="1">No, normal speed</option>
+                <option value="120">Yes, slow motion at 120 fps</option>
+                <option value="240">Yes, slow motion at 240 fps</option>
+                <option value="480">Yes, slow motion at 480 fps</option>
+                <option value="960">Yes, slow motion at 960 fps</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="link-button" id="load-example">Fill in an example (240 fps slow motion, 132 frames)</button>
+        </section>
+      </div>
+
+      <!-- ===================== DELIVERY DETAILS ===================== -->
+      <section class="step" aria-labelledby="delivery-title">
+        <h2 id="delivery-title">Describe the delivery</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="end-select">Where did you mark arrival?</label>
+            <select id="end-select">
+              <option value="stumps">At the batter's stumps</option>
+              <option value="crease">At the batter's crease line</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pitch-select">Pitch length</label>
+            <select id="pitch-select">
+              <option value="20.12">Full pitch, 22 yards (20.12 m)</option>
+              <option value="custom">Different length</option>
+            </select>
+            <div class="custom-pitch" id="custom-pitch" hidden>
+              <label for="pitch-custom">Stump to stump, in metres</label>
+              <input type="number" id="pitch-custom" min="8" max="25" step="0.01" inputmode="decimal" placeholder="for example 18.29">
+            </div>
+          </div>
+          <div class="field">
+            <label for="bounce-select">Where did the ball bounce?</label>
+            <select id="bounce-select">
+              <option value="good">Good length</option>
+              <option value="full">Full, close to the batter</option>
+              <option value="short">Short, halfway down</option>
+              <option value="none">It didn't bounce (full toss or yorker)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="surface-select">Pitch surface</label>
+            <select id="surface-select">
+              <option value="average">Average</option>
+              <option value="fast">Hard and fast</option>
+              <option value="slow">Soft or slow</option>
+            </select>
+          </div>
+        </div>
+
+        <fieldset class="units">
+          <legend>Show speed in</legend>
+          <label><input type="radio" name="units" value="kmh" checked> km/h</label>
+          <label><input type="radio" name="units" value="mph"> mph</label>
+        </fieldset>
+
+        <button type="button" class="button button-big" id="calculate">Calculate speed</button>
+        <p class="error" id="calc-error" role="alert"></p>
+      </section>
+
+      <!-- ===================== RESULT ===================== -->
+      <section class="result" id="result" aria-labelledby="result-title" hidden>
+        <h2 class="visually-hidden" id="result-title">Your result</h2>
+        <p class="result-label">Speed gun equivalent</p>
+        <p class="result-speed"><span id="result-main">0.0</span> <span class="result-unit" id="result-unit">km/h</span></p>
+        <p class="result-range" id="result-range"></p>
+        <p class="result-category" id="result-category"></p>
+
+        <dl class="result-details">
+          <div><dt>Average speed down the pitch</dt><dd id="detail-average"></dd></div>
+          <div><dt>Time from release to arrival</dt><dd id="detail-time"></dd></div>
+          <div><dt>Frames counted</dt><dd id="detail-frames"></dd></div>
+          <div><dt>Distance used</dt><dd id="detail-distance"></dd></div>
+          <div><dt>Accuracy</dt><dd id="detail-accuracy"></dd></div>
+        </dl>
+
+        <ul class="warnings" id="result-warnings"></ul>
+
+        <div class="result-buttons">
+          <button type="button" class="button button-solid" id="save-result">Save to my deliveries</button>
+          <button type="button" class="button button-outline" id="copy-result">Copy result</button>
+        </div>
+        <p class="result-status" id="result-status" aria-live="polite"></p>
+      </section>
+
+      <!-- ===================== HISTORY ===================== -->
+      <section class="history" aria-labelledby="history-title">
+        <h2 id="history-title">My deliveries</h2>
+        <p class="hint">Saved on this device only.</p>
+        <div class="history-summary" id="history-summary"></div>
+        <p class="empty" id="history-empty">No deliveries saved yet. Measure one and tap "Save to my deliveries".</p>
+        <table class="history-table" id="history-table" hidden>
+          <thead>
+            <tr><th scope="col">Date</th><th scope="col">Speed</th><th scope="col">Accuracy</th><th scope="col"><span class="visually-hidden">Delete</span></th></tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+        <button type="button" class="link-button" id="clear-history" hidden>Delete all saved deliveries</button>
+      </section>
+    </div>
+
+    <!-- ===================== HOW IT WORKS ===================== -->
+    <section class="how" aria-labelledby="how-title">
+      <div class="how-inner">
+        <h2 id="how-title">How it works</h2>
+
+        <h3>1. Time</h3>
+        <p>A video is a series of still pictures called frames. A normal phone video has 30 frames every second, and 240 fps slow motion has 240. Counting the frames between release and arrival, then dividing by the frame rate, gives the time the ball was in the air.</p>
+
+        <h3>2. Distance</h3>
+        <p>On a full pitch the two sets of stumps are 20.12 m (22 yards) apart, and the popping crease is 1.22 m in front of each set. Bowlers let go of the ball at about their popping crease, so it travels about 18.9 m to the batter's stumps.</p>
+
+        <h3>3. Average speed</h3>
+        <p>Speed is distance divided by time. This is the ball's average speed over its whole journey.</p>
+
+        <h3>4. Speed gun equivalent</h3>
+        <p>Speed guns on TV measure the ball as it leaves the hand, when it's fastest. After that, air resistance slows it down a little more every metre, and the bounce takes away between 7% and 15% of its speed depending on how hard the pitch is. The site uses a physics model of air drag and the bounce to work backwards from your average speed to the release speed.</p>
+
+        <h3>How accurate is it?</h3>
+        <p>The biggest source of error is the frame rate. Each mark can be up to one frame early or late. For a typical delivery that's about 7% at 30 fps, 3% at 60 fps, 2% at 120 fps and under 1% at 240 fps. Small differences in where the ball is released add about 3% more. Every result shows its own range, so you know how much to trust it.</p>
+
+        <h3>Tips for the best result</h3>
+        <ul>
+          <li>Film in slow motion, 240 fps if your phone has it.</li>
+          <li>Keep the phone completely still, on a tripod or resting on something.</li>
+          <li>Film side-on, far enough back to see both sets of stumps, or straight down the pitch from behind the bowler.</li>
+          <li>Film in good daylight so the ball is less blurry.</li>
+          <li>On iPhone, if a video won't open, set Settings, Camera, Formats to "Most Compatible".</li>
+        </ul>
+
+        <h3>Why do I have to mark the frames myself?</h3>
+        <p>In a phone video a cricket ball is only a few pixels wide and often just a blur, so automatic tracking guesses wrong too often. Marking two frames yourself takes about 30 seconds and gives a much more reliable result.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; <span id="year">2026</span> Nafis Abdullah Chowdhury. Built with HTML, CSS and JavaScript for STEM205 Lab 3.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
