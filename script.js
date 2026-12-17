@@ -586,7 +586,7 @@ function showResult(result, animate) {
     const start = performance.now();
     const duration = 700;
     requestAnimationFrame(function tick(now) {
-      const progress = Math.min((now - start) / duration, 1);
+      const progress = Math.min(Math.max((now - start) / duration, 0), 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       display.textContent = (target * eased).toFixed(1);
       if (progress < 1) requestAnimationFrame(tick);
